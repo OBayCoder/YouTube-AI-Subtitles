@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <title>YouTube Gemini 繁中字幕</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="title-wrap">
+      <img src="../icons/icon-48.png" alt="" class="logo">
+      <div>
+        <h1>YouTube Gemini 繁中字幕</h1>
+        <p class="subtitle">讀取影片原本字幕，由 Gemini 翻譯成繁體中文</p>
+      </div>
+    </div>
+    <label class="switch" title="啟用/停用字幕">
+      <input type="checkbox" id="enabled">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <section class="card status-card" id="statusCard">
+    <div class="status-row">
+      <span class="status-dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">檢查目前分頁...</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Gemini API 設定</h2>
+    <div class="field">
+      <label for="apiKey">Gemini API Key</label>
+      <div class="input-row">
+        <input type="password" id="apiKey" placeholder="輸入 AIza... API Key" autocomplete="off">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnToggleKey">顯示</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnTestKey">測試</button>
+      </div>
+      <div class="hint" id="apiTestResult"></div>
+    </div>
+
+    <div class="field">
+      <label for="model">Gemini 模型</label>
+      <select id="model">
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (推薦・極速省額度)</option>
+        <option value="gemini-3.5-flash">gemini-3.5-flash (均衡)</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        <option value="gemini-2.5-pro">gemini-2.5-pro (高精準度)</option>
+        <option value="__custom__">自訂模型名稱...</option>
+      </select>
+      <input type="text" id="customModel" placeholder="例如: gemini-3.6-flash" style="display: none; margin-top: 6px;">
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>字幕與翻譯選項</h2>
+    <label class="check-row">
+      <input type="checkbox" id="translateToZhTw">
+      <span>影片字幕非繁體中文時，開啟 Gemini 繁體中文翻譯</span>
+    </label>
+
+    <label class="check-row">
+      <input type="checkbox" id="dualSubtitles">
+      <span>顯示雙語字幕（繁體中文 + 原文）</span>
+    </label>
+
+    <label class="check-row">
+      <input type="checkbox" id="hideNativeCC">
+      <span>隱藏 YouTube 內建字幕框</span>
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>外觀微調</h2>
+    <div class="range-field">
+      <div class="range-head">
+        <label for="fontSize">字體大小</label>
+        <span id="fontSizeVal">22px</span>
+      </div>
+      <input type="range" id="fontSize" min="14" max="36" step="1">
+    </div>
+
+    <div class="range-field">
+      <div class="range-head">
+        <label for="bgOpacity">背景透明度</label>
+        <span id="bgOpacityVal">72%</span>
+      </div>
+      <input type="range" id="bgOpacity" min="0" max="100" step="2">
+    </div>
+
+    <div class="range-field">
+      <div class="range-head">
+        <label for="bottomOffset">底部距離</label>
+        <span id="bottomOffsetVal">56px</span>
+      </div>
+      <input type="range" id="bottomOffset" min="16" max="140" step="4">
+    </div>
+
+    <div class="range-field">
+      <div class="range-head">
+        <label for="subtitleOffset">字幕時間微調（負值＝提前）</label>
+        <span id="subtitleOffsetVal">0.0s</span>
+      </div>
+      <input type="range" id="subtitleOffset" min="-10" max="10" step="0.5">
+    </div>
+  </section>
+
+  <footer class="footer">
+    <button type="button" class="btn btn-ghost btn-sm" id="btnClearCache">清除字幕快取</button>
+    <span class="saved-toast" id="savedToast"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
