@@ -1,13 +1,74 @@
+const PROVIDER_META = {
+  gemini: {
+    keyLabel: 'Gemini API Key',
+    placeholder: '輸入 AIza... API Key',
+    models: [
+      { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (推薦・極速省額度)' },
+      { id: 'gemini-3.5-flash', label: 'gemini-3.5-flash (均衡)' },
+      { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
+      { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro (高精準度)' }
+    ]
+  },
+  openai: {
+    keyLabel: 'OpenAI API Key',
+    placeholder: '輸入 sk-... API Key',
+    models: [
+      { id: 'gpt-4o-mini', label: 'gpt-4o-mini (推薦・性價比高)' },
+      { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini' },
+      { id: 'gpt-4o', label: 'gpt-4o' }
+    ]
+  },
+  anthropic: {
+    keyLabel: 'Anthropic API Key',
+    placeholder: '輸入 sk-ant-... API Key',
+    models: [
+      { id: 'claude-3-5-haiku-latest', label: 'claude-3-5-haiku-latest (推薦・快速)' },
+      { id: 'claude-3-7-sonnet-latest', label: 'claude-3-7-sonnet-latest' }
+    ]
+  },
+  groq: {
+    keyLabel: 'Groq API Key',
+    placeholder: '輸入 gsk_... API Key',
+    models: [
+      { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile (推薦)' },
+      { id: 'qwen/qwen3-32b', label: 'qwen/qwen3-32b' }
+    ]
+  },
+  custom: {
+    keyLabel: 'API Key（本地 Ollama 可留空）',
+    placeholder: '選填 API Key',
+    models: [
+      { id: 'gpt-4o-mini', label: 'gpt-4o-mini' },
+      { id: 'qwen2.5:14b', label: 'qwen2.5:14b (Ollama)' }
+    ]
+  }
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
   const els = {
     enabled: document.getElementById('enabled'),
-    apiKey: document.getElementById('apiKey'),
+    statusDot: document.getElementById('statusDot'),
+    statusText: document.getElementById('statusText'),
+    popupTrackWrap: document.getElementById('popupTrackWrap'),
+    popupTrackSelect: document.getElementById('popupTrackSelect'),
+    targetLang: document.getElementById('targetLang'),
+    slotTabs: Array.from(document.querySelectorAll('.slot-tab')),
+    slotDots: [
+      document.getElementById('slotDot0'),
+      document.getElementById('slotDot1'),
+      document.getElementById('slotDot2')
+    ],
+    slotProvider: document.getElementById('slotProvider'),
+    slotBaseUrlWrap: document.getElementById('slotBaseUrlWrap'),
+    slotBaseUrl: document.getElementById('slotBaseUrl'),
+    slotApiKeyLabel: document.getElementById('slotApiKeyLabel'),
+    slotApiKey: document.getElementById('slotApiKey'),
     btnToggleKey: document.getElementById('btnToggleKey'),
     btnTestKey: document.getElementById('btnTestKey'),
     apiTestResult: document.getElementById('apiTestResult'),
-    model: document.getElementById('model'),
-    customModel: document.getElementById('customModel'),
-    translateToZhTw: document.getElementById('translateToZhTw'),
+    slotModel: document.getElementById('slotModel'),
+    slotCustomModel: document.getElementById('slotCustomModel'),
+    translateEnabled: document.getElementById('translateEnabled'),
     dualSubtitles: document.getElementById('dualSubtitles'),
     hideNativeCC: document.getElementById('hideNativeCC'),
     fontSize: document.getElementById('fontSize'),
@@ -18,13 +79,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     bottomOffsetVal: document.getElementById('bottomOffsetVal'),
     subtitleOffset: document.getElementById('subtitleOffset'),
     subtitleOffsetVal: document.getElementById('subtitleOffsetVal'),
-    statusDot: document.getElementById('statusDot'),
-    statusText: document.getElementById('statusText'),
     btnClearCache: document.getElementById('btnClearCache'),
     savedToast: document.getElementById('savedToast')
   };
 
+  let apiSlots = [];
+  let activeSlotIdx = 0;
+  let activeTabId = null;
   let toastTimer = null;
+
   function showSaved(msg = '已儲存') {
     els.savedToast.textContent = msg;
     clearTimeout(toastTimer);
@@ -38,24 +101,85 @@ document.addEventListener('DOMContentLoaded', async () => {
     showSaved();
   }
 
+  function updateSlotDots() {
+    apiSlots.forEach((slot, idx) => {
+      const ready = slot && (slot.provider === 'custom' ? Boolean((slot.baseUrl || '').trim()) : Boolean((slot.apiKey || '').trim()));
+      if (els.slotDots[idx]) {
+        els.slotDots[idx].classList.toggle('ready', ready);
+      }
+    });
+  }
+
+  function renderActiveSlot() {
+    const slot = apiSlots[activeSlotIdx] || { provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash-lite', baseUrl: '' };
+    const provider = PROVIDER_META[slot.provider] ? slot.provider : 'gemini';
+    const meta = PROVIDER_META[provider];
+
+    els.slotTabs.forEach((btn, idx) => btn.classList.toggle('active', idx === activeSlotIdx));
+    els.slotProvider.value = provider;
+    els.slotBaseUrlWrap.style.display = provider === 'custom' ? 'block' : 'none';
+    els.slotBaseUrl.value = slot.baseUrl || '';
+    els.slotApiKeyLabel.textContent = meta.keyLabel;
+    els.slotApiKey.placeholder = meta.placeholder;
+    els.slotApiKey.value = slot.apiKey || '';
+    els.slotApiKey.type = 'password';
+    els.btnToggleKey.textContent = '顯示';
+    els.apiTestResult.textContent = '';
+    els.apiTestResult.className = 'hint';
+
+    els.slotModel.innerHTML = '';
+    meta.models.forEach((m) => {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      els.slotModel.appendChild(opt);
+    });
+    const customOpt = document.createElement('option');
+    customOpt.value = '__custom__';
+    customOpt.textContent = '自訂模型名稱...';
+    els.slotModel.appendChild(customOpt);
+
+    const presetIds = meta.models.map((m) => m.id);
+    const curModel = slot.model || meta.models[0].id;
+    if (presetIds.includes(curModel)) {
+      els.slotModel.value = curModel;
+      els.slotCustomModel.style.display = 'none';
+      els.slotCustomModel.value = '';
+    } else {
+      els.slotModel.value = '__custom__';
+      els.slotCustomModel.style.display = 'block';
+      els.slotCustomModel.value = curModel;
+    }
+
+    updateSlotDots();
+  }
+
+  function getActiveSlotModel() {
+    const provider = els.slotProvider.value;
+    const fallback = (PROVIDER_META[provider]?.models?.[0]?.id) || 'gemini-3.5-flash-lite';
+    return els.slotModel.value === '__custom__'
+      ? (els.slotCustomModel.value.trim() || fallback)
+      : els.slotModel.value;
+  }
+
+  async function persistCurrentSlot() {
+    apiSlots[activeSlotIdx] = {
+      provider: els.slotProvider.value,
+      apiKey: els.slotApiKey.value.trim(),
+      model: getActiveSlotModel(),
+      baseUrl: els.slotBaseUrl.value.trim()
+    };
+    updateSlotDots();
+    await savePartial({ apiSlots });
+  }
+
+  // Load initial settings
   const resp = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
   const s = resp?.settings || {};
 
   els.enabled.checked = Boolean(s.enabled ?? true);
-  els.apiKey.value = s.apiKey || '';
-
-  const presetModels = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-pro'];
-  const currentModel = s.model || 'gemini-3.5-flash-lite';
-  if (presetModels.includes(currentModel)) {
-    els.model.value = currentModel;
-    els.customModel.style.display = 'none';
-  } else {
-    els.model.value = '__custom__';
-    els.customModel.value = currentModel;
-    els.customModel.style.display = 'block';
-  }
-
-  els.translateToZhTw.checked = Boolean(s.translateToZhTw ?? true);
+  els.targetLang.value = s.targetLang || 'zh-TW';
+  els.translateEnabled.checked = Boolean(s.translateEnabled ?? true);
   els.dualSubtitles.checked = Boolean(s.dualSubtitles ?? true);
   els.hideNativeCC.checked = Boolean(s.hideNativeCC ?? true);
 
@@ -73,13 +197,35 @@ document.addEventListener('DOMContentLoaded', async () => {
   els.subtitleOffset.value = String(offsetSec);
   els.subtitleOffsetVal.textContent = `${offsetSec > 0 ? '+' : ''}${offsetSec.toFixed(1)}s`;
 
+  apiSlots = Array.isArray(s.apiSlots) && s.apiSlots.length === 3
+    ? s.apiSlots
+    : [
+        { provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash-lite', baseUrl: '' },
+        { provider: 'openai', apiKey: '', model: 'gpt-4o-mini', baseUrl: '' },
+        { provider: 'groq', apiKey: '', model: 'llama-3.3-70b-versatile', baseUrl: '' }
+      ];
+  renderActiveSlot();
+
+  // Check active YouTube tab status & tracks
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id && tab.url?.startsWith('https://www.youtube.com/')) {
+      activeTabId = tab.id;
       const vidStatus = await chrome.tabs.sendMessage(tab.id, { type: 'GET_VIDEO_STATUS' }).catch(() => null);
       if (vidStatus?.ok && vidStatus.videoId) {
         els.statusDot.classList.add('active');
         els.statusText.textContent = vidStatus.statusText || vidStatus.sourceLabel || `影片: ${vidStatus.videoId}`;
+        if (Array.isArray(vidStatus.tracks) && vidStatus.tracks.length > 0) {
+          els.popupTrackWrap.style.display = 'block';
+          els.popupTrackSelect.innerHTML = '';
+          vidStatus.tracks.forEach((t) => {
+            const opt = document.createElement('option');
+            opt.value = String(t.index);
+            opt.textContent = t.label;
+            if (t.index === vidStatus.selectedTrackIndex) opt.selected = true;
+            els.popupTrackSelect.appendChild(opt);
+          });
+        }
       } else {
         els.statusText.textContent = '請開啟任一 YouTube 影片頁面';
       }
@@ -90,72 +236,85 @@ document.addEventListener('DOMContentLoaded', async () => {
     els.statusText.textContent = '無法讀取分頁狀態';
   }
 
-  function getSelectedModel() {
-    return els.model.value === '__custom__'
-      ? els.customModel.value.trim() || 'gemini-3.5-flash-lite'
-      : els.model.value;
-  }
-
+  // Event listeners
   els.enabled.addEventListener('change', () => savePartial({ enabled: els.enabled.checked }));
-  els.model.addEventListener('change', () => {
-    const isCustom = els.model.value === '__custom__';
-    els.customModel.style.display = isCustom ? 'block' : 'none';
-    if (!isCustom) {
-      savePartial({ model: els.model.value });
-    } else if (els.customModel.value.trim()) {
-      savePartial({ model: els.customModel.value.trim() });
-    }
-  });
-
-  let customModelTimer = null;
-  els.customModel.addEventListener('input', () => {
-    clearTimeout(customModelTimer);
-    customModelTimer = setTimeout(() => {
-      const val = els.customModel.value.trim();
-      if (val) savePartial({ model: val });
-    }, 300);
-  });
-
-  els.translateToZhTw.addEventListener('change', () =>
-    savePartial({ translateToZhTw: els.translateToZhTw.checked })
-  );
+  els.targetLang.addEventListener('change', () => savePartial({ targetLang: els.targetLang.value }));
+  els.translateEnabled.addEventListener('change', () => savePartial({ translateEnabled: els.translateEnabled.checked }));
   els.dualSubtitles.addEventListener('change', () => savePartial({ dualSubtitles: els.dualSubtitles.checked }));
   els.hideNativeCC.addEventListener('change', () => savePartial({ hideNativeCC: els.hideNativeCC.checked }));
 
-  let keyTimer = null;
-  els.apiKey.addEventListener('input', () => {
-    clearTimeout(keyTimer);
-    keyTimer = setTimeout(() => {
-      savePartial({ apiKey: els.apiKey.value.trim() });
-    }, 300);
+  els.popupTrackSelect.addEventListener('change', async () => {
+    if (!activeTabId) return;
+    await chrome.tabs.sendMessage(activeTabId, {
+      type: 'SELECT_TRACK',
+      trackIndex: Number(els.popupTrackSelect.value)
+    }).catch(() => {});
+    showSaved('已切換來源字幕');
   });
 
+  els.slotTabs.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeSlotIdx = Number(btn.dataset.slot) || 0;
+      renderActiveSlot();
+    });
+  });
+
+  els.slotProvider.addEventListener('change', async () => {
+    const provider = els.slotProvider.value;
+    const defaultModel = PROVIDER_META[provider]?.models?.[0]?.id || 'gpt-4o-mini';
+    apiSlots[activeSlotIdx] = {
+      ...apiSlots[activeSlotIdx],
+      provider,
+      model: defaultModel
+    };
+    renderActiveSlot();
+    await savePartial({ apiSlots });
+  });
+
+  els.slotModel.addEventListener('change', () => {
+    const isCustom = els.slotModel.value === '__custom__';
+    els.slotCustomModel.style.display = isCustom ? 'block' : 'none';
+    if (!isCustom || els.slotCustomModel.value.trim()) {
+      persistCurrentSlot();
+    }
+  });
+
+  let inputTimer = null;
+  const debouncedPersist = () => {
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(() => {
+      persistCurrentSlot();
+    }, 300);
+  };
+  els.slotApiKey.addEventListener('input', debouncedPersist);
+  els.slotBaseUrl.addEventListener('input', debouncedPersist);
+  els.slotCustomModel.addEventListener('input', debouncedPersist);
+
   els.btnToggleKey.addEventListener('click', () => {
-    const isHidden = els.apiKey.type === 'password';
-    els.apiKey.type = isHidden ? 'text' : 'password';
+    const isHidden = els.slotApiKey.type === 'password';
+    els.slotApiKey.type = isHidden ? 'text' : 'password';
     els.btnToggleKey.textContent = isHidden ? '隱藏' : '顯示';
   });
 
   els.btnTestKey.addEventListener('click', async () => {
-    const apiKey = els.apiKey.value.trim();
-    if (!apiKey) {
+    await persistCurrentSlot();
+    const slot = apiSlots[activeSlotIdx];
+    if (slot.provider !== 'custom' && !slot.apiKey) {
       els.apiTestResult.className = 'hint err';
       els.apiTestResult.textContent = '請先輸入 API Key';
       return;
     }
-    await savePartial({ apiKey });
     els.btnTestKey.disabled = true;
     els.apiTestResult.className = 'hint';
     els.apiTestResult.textContent = '測試連線中...';
     const res = await chrome.runtime.sendMessage({
-      type: 'TEST_API_KEY',
-      apiKey,
-      model: getSelectedModel()
+      type: 'TEST_API_SLOT',
+      slot
     });
     els.btnTestKey.disabled = false;
     if (res?.ok) {
       els.apiTestResult.className = 'hint ok';
-      els.apiTestResult.textContent = 'API Key 驗證成功！';
+      els.apiTestResult.textContent = `API ${activeSlotIdx + 1} (${slot.provider}) 驗證成功！`;
     } else {
       els.apiTestResult.className = 'hint err';
       els.apiTestResult.textContent = `驗證失敗: ${res?.error || '未知錯誤'}`;

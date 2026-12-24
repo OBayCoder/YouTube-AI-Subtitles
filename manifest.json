@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YouTube Gemini Subtitles",
-  "version": "1.0.0",
-  "description": "Custom YouTube subtitle overlay supporting Traditional Chinese, English, and Japanese, with Gemini translation & generation for other languages.",
+  "name": "YouTube AI Subtitles",
+  "version": "2.0.0",
+  "description": "Multi-language YouTube subtitle overlay (繁中/日文/韓文/簡中/English) with 1-3 AI provider failover (Gemini, OpenAI, Claude, Groq, Custom).",
   "icons": {
     "16": "icons/icon-16.png",
     "48": "icons/icon-48.png",
@@ -14,7 +14,13 @@
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "https://generativelanguage.googleapis.com/*"
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*",
+    "https://api.groq.com/*",
+    "https://openrouter.ai/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
   "background": {
     "service_worker": "background/service-worker.js"
@@ -26,7 +32,7 @@
       "48": "icons/icon-48.png",
       "128": "icons/icon-128.png"
     },
-    "default_title": "YouTube Gemini Subtitles"
+    "default_title": "YouTube AI Subtitles"
   },
   "content_scripts": [
     {

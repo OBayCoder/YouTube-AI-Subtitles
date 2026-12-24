@@ -62,8 +62,7 @@ h2 {
   margin: 0 0 10px;
   font-size: 12px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--muted);
 }
 
@@ -77,9 +76,7 @@ h2 {
 
 .status-card {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
 }
 
 .status-row {
@@ -107,6 +104,46 @@ h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.slot-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.slot-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: #0b0d13;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.slot-tab.active {
+  background: rgba(99, 102, 241, 0.22);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.slot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #475569;
+  flex-shrink: 0;
+}
+
+.slot-dot.ready {
+  background: var(--ok);
 }
 
 .field {
@@ -172,15 +209,6 @@ select:focus {
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--accent);
-  border-color: transparent;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
 }
 
 .btn-ghost {
@@ -253,7 +281,6 @@ input[type="range"] {
   color: var(--ok);
 }
 
-/* Toggle Switch */
 .switch {
   position: relative;
   display: inline-block;

@@ -2,27 +2,51 @@
   const BRIDGE_SOURCE = 'yt-gemini-sub-bridge';
   const CONTENT_SOURCE = 'yt-gemini-sub-content';
 
-  const TRAD_ZH_RE = /^zh-(tw|hant|hk|mo)$/i;
+  const TARGET_LANG_LABELS = {
+    'zh-TW': '繁中',
+    ja: '日文',
+    ko: '韓文',
+    'zh-CN': '簡中',
+    en: 'EN'
+  };
+
+  const TARGET_MATCHERS = {
+    'zh-TW': /^zh-(tw|hant|hk|mo)$/i,
+    'zh-CN': /^(zh-(cn|hans|sg)|zh)$/i,
+    ja: /^ja(-|$)/i,
+    ko: /^ko(-|$)/i,
+    en: /^en(-|$)/i
+  };
+
+  const PROVIDER_LABELS = {
+    gemini: 'Gemini',
+    openai: 'OpenAI',
+    anthropic: 'Claude',
+    groq: 'Groq',
+    custom: '自訂AI'
+  };
 
   let settings = {
     enabled: true,
-    apiKey: '',
-    model: 'gemini-3.5-flash-lite',
-    translateToZhTw: true,
+    targetLang: 'zh-TW',
+    translateEnabled: true,
     dualSubtitles: true,
     fontSize: 22,
     bgOpacity: 0.72,
     bottomOffset: 56,
     subtitleOffsetMs: 0,
-    hideNativeCC: true
+    hideNativeCC: true,
+    apiSlots: []
   };
 
   let currentVideoId = null;
   let currentVideoTitle = '';
-  let rawOriginalCues = []; // Original video captions [{ startMs, endMs, text, orig }]
+  let availableTracks = [];
+  let selectedTrackIndex = -1;
+  let rawOriginalCues = [];
   let rawSourceLang = '';
-  let isNativeZhTw = false;
-  let cues = []; // Currently displayed cues [{ startMs, endMs, text, orig }]
+  let isSameLang = false;
+  let cues = [];
   let activeSourceLabel = '';
   let statusText = '';
   let isBusy = false;
@@ -36,7 +60,9 @@
   let origLineEl = null;
   let statusBadgeEl = null;
   let pillToggleBtn = null;
+  let pillTargetSelect = null;
   let pillTranslateBtn = null;
+  let pillTrackSelect = null;
   let pillDualBtn = null;
   let pillSyncEarlyBtn = null;
   let pillSyncValBtn = null;
@@ -55,6 +81,18 @@
     }
     const shortsMatch = url.pathname.match(/^\/shorts\/([a-zA-Z0-9_-]+)/);
     return shortsMatch ? shortsMatch[1] : null;
+  }
+
+  function isSameAsTargetLang(sourceLang, targetLang) {
+    if (!sourceLang || !targetLang) return false;
+    const re = TARGET_MATCHERS[targetLang];
+    return re ? re.test(sourceLang) : false;
+  }
+
+  function formatTrackLabel(track) {
+    const typeTag = track.kind === 'asr' ? 'YT自動' : '人工';
+    const name = track.name || track.languageCode;
+    return `${name} (${typeTag})`;
   }
 
   function sendBridgeRequest(type, payload) {
@@ -139,23 +177,43 @@
     origLineEl.style.backgroundColor = bg;
   }
 
+  function renderTrackOptions() {
+    if (!pillTrackSelect) return;
+    pillTrackSelect.innerHTML = '';
+    if (!availableTracks.length) {
+      pillTrackSelect.style.display = 'none';
+      return;
+    }
+    pillTrackSelect.style.display = 'inline-block';
+    availableTracks.forEach((t, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = formatTrackLabel(t);
+      if (idx === selectedTrackIndex) opt.selected = true;
+      pillTrackSelect.appendChild(opt);
+    });
+  }
+
   function updateControlsUI() {
     if (!shadowRoot) return;
     if (pillToggleBtn) {
       pillToggleBtn.textContent = settings.enabled ? '字幕: 開' : '字幕: 關';
       pillToggleBtn.classList.toggle('active', settings.enabled);
     }
+    if (pillTargetSelect) {
+      pillTargetSelect.value = settings.targetLang || 'zh-TW';
+    }
     if (pillTranslateBtn) {
-      if (isNativeZhTw) {
+      if (isSameLang) {
         pillTranslateBtn.style.display = 'none';
       } else {
         pillTranslateBtn.style.display = 'inline-block';
-        pillTranslateBtn.textContent = settings.translateToZhTw ? '繁中翻譯: 開' : '繁中翻譯: 關';
-        pillTranslateBtn.classList.toggle('active', settings.translateToZhTw);
+        pillTranslateBtn.textContent = settings.translateEnabled ? 'AI翻譯: 開' : 'AI翻譯: 關';
+        pillTranslateBtn.classList.toggle('active', settings.translateEnabled);
       }
     }
     if (pillDualBtn) {
-      pillDualBtn.style.display = isNativeZhTw || !settings.translateToZhTw ? 'none' : 'inline-block';
+      pillDualBtn.style.display = isSameLang || !settings.translateEnabled ? 'none' : 'inline-block';
       pillDualBtn.textContent = settings.dualSubtitles ? '雙語: 開' : '雙語: 關';
       pillDualBtn.classList.toggle('active', settings.dualSubtitles);
     }
@@ -168,6 +226,7 @@
     if (statusBadgeEl) {
       statusBadgeEl.textContent = statusText || activeSourceLabel || '就緒';
     }
+    renderTrackOptions();
   }
 
   function ensureOverlayMounted() {
@@ -192,7 +251,7 @@
     shadowRoot = shadowHost.attachShadow({ mode: 'open' });
     shadowRoot.innerHTML = `
       <style>
-        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Noto Sans JP", sans-serif; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif; }
         .sub-wrap {
           position: absolute;
           left: 50%;
@@ -227,16 +286,19 @@
           top: 12px;
           right: 14px;
           display: flex;
+          flex-wrap: wrap;
+          justify-content: flex-end;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           padding: 5px 8px;
-          border-radius: 999px;
-          background: rgba(15, 18, 28, 0.8);
+          border-radius: 16px;
+          background: rgba(15, 18, 28, 0.82);
           backdrop-filter: blur(8px);
           border: 1px solid rgba(255, 255, 255, 0.14);
           pointer-events: auto;
           opacity: 0.3;
           transition: opacity 0.2s ease;
+          max-width: 92%;
         }
         .pill-bar:hover, .pill-bar.busy {
           opacity: 1;
@@ -244,25 +306,34 @@
         .status-badge {
           font-size: 11px;
           color: #cbd5e1;
-          padding: 0 6px;
-          max-width: 180px;
+          padding: 0 5px;
+          max-width: 190px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
         }
-        .pill-btn {
+        .pill-btn, .pill-select {
           appearance: none;
           border: 1px solid rgba(255, 255, 255, 0.16);
           background: rgba(255, 255, 255, 0.08);
           color: #f8fafc;
           font-size: 11px;
           font-weight: 600;
-          padding: 4px 9px;
+          padding: 4px 8px;
           border-radius: 999px;
           cursor: pointer;
           transition: background 0.15s, border-color 0.15s;
+          outline: none;
         }
-        .pill-btn:hover:not(:disabled) {
+        .pill-select {
+          max-width: 140px;
+          text-overflow: ellipsis;
+        }
+        .pill-select option {
+          background: #141824;
+          color: #f8fafc;
+        }
+        .pill-btn:hover, .pill-select:hover {
           background: rgba(99, 102, 241, 0.45);
           border-color: rgba(129, 140, 248, 0.7);
         }
@@ -270,13 +341,9 @@
           background: rgba(79, 70, 229, 0.78);
           border-color: rgba(165, 180, 252, 0.8);
         }
-        .pill-btn:disabled {
-          opacity: 0.55;
-          cursor: wait;
-        }
         .drawer {
           position: absolute;
-          top: 52px;
+          top: 56px;
           right: 14px;
           width: 340px;
           max-height: 62%;
@@ -352,7 +419,15 @@
       <div class="pill-bar" id="pillBar">
         <span class="status-badge" id="statusBadge">就緒</span>
         <button class="pill-btn" id="btnToggle">字幕: 開</button>
-        <button class="pill-btn" id="btnTranslate">繁中翻譯: 開</button>
+        <select class="pill-select" id="targetLangSelect" title="選擇目標翻譯語言">
+          <option value="zh-TW">目標: 繁中</option>
+          <option value="ja">目標: 日文</option>
+          <option value="ko">目標: 韓文</option>
+          <option value="zh-CN">目標: 簡中</option>
+          <option value="en">目標: 英文</option>
+        </select>
+        <button class="pill-btn" id="btnTranslate">AI翻譯: 開</button>
+        <select class="pill-select" id="trackSelect" title="選擇來源字幕軌道" style="display:none;"></select>
         <button class="pill-btn" id="btnDual">雙語: 開</button>
         <button class="pill-btn" id="btnSyncEarly" title="字幕提前 0.5 秒">-0.5s</button>
         <button class="pill-btn" id="btnSyncVal" title="點擊歸零">同步 0s</button>
@@ -382,7 +457,9 @@
     origLineEl = shadowRoot.getElementById('origLine');
     statusBadgeEl = shadowRoot.getElementById('statusBadge');
     pillToggleBtn = shadowRoot.getElementById('btnToggle');
+    pillTargetSelect = shadowRoot.getElementById('targetLangSelect');
     pillTranslateBtn = shadowRoot.getElementById('btnTranslate');
+    pillTrackSelect = shadowRoot.getElementById('trackSelect');
     pillDualBtn = shadowRoot.getElementById('btnDual');
     pillSyncEarlyBtn = shadowRoot.getElementById('btnSyncEarly');
     pillSyncValBtn = shadowRoot.getElementById('btnSyncVal');
@@ -399,15 +476,33 @@
       updateControlsUI();
     });
 
+    pillTargetSelect.addEventListener('change', async () => {
+      const nextLang = pillTargetSelect.value;
+      settings.targetLang = nextLang;
+      await chrome.runtime.sendMessage({ type: 'SAVE_SETTINGS', payload: { targetLang: nextLang } });
+      isSameLang = isSameAsTargetLang(rawSourceLang, nextLang);
+      updateControlsUI();
+      if (availableTracks.length) {
+        await applyTranslationMode();
+      }
+    });
+
     pillTranslateBtn.addEventListener('click', async () => {
-      if (isNativeZhTw) return;
-      settings.translateToZhTw = !settings.translateToZhTw;
+      if (isSameLang) return;
+      settings.translateEnabled = !settings.translateEnabled;
       await chrome.runtime.sendMessage({
         type: 'SAVE_SETTINGS',
-        payload: { translateToZhTw: settings.translateToZhTw }
+        payload: { translateEnabled: settings.translateEnabled }
       });
       updateControlsUI();
       applyTranslationMode();
+    });
+
+    pillTrackSelect.addEventListener('change', async () => {
+      const idx = Number(pillTrackSelect.value);
+      if (!Number.isNaN(idx) && availableTracks[idx]) {
+        await loadTrackByIndex(idx);
+      }
     });
 
     pillDualBtn.addEventListener('click', async () => {
@@ -518,7 +613,7 @@
       mainDiv.textContent = cue.text;
       textsDiv.appendChild(mainDiv);
 
-      if (settings.dualSubtitles && !isNativeZhTw && settings.translateToZhTw && cue.orig && cue.orig !== cue.text) {
+      if (settings.dualSubtitles && !isSameLang && settings.translateEnabled && cue.orig && cue.orig !== cue.text) {
         const origDiv = document.createElement('div');
         origDiv.className = 'cue-orig';
         origDiv.textContent = cue.orig;
@@ -580,7 +675,7 @@
     mainLineEl.textContent = cue.text;
     mainLineEl.style.display = 'block';
 
-    if (settings.dualSubtitles && !isNativeZhTw && settings.translateToZhTw && cue.orig && cue.orig !== cue.text) {
+    if (settings.dualSubtitles && !isSameLang && settings.translateEnabled && cue.orig && cue.orig !== cue.text) {
       origLineEl.textContent = cue.orig;
       origLineEl.style.display = 'block';
     } else {
@@ -614,33 +709,43 @@
     updateControlsUI();
   }
 
-  function pickCaptionTrack(tracks) {
-    const valid = tracks.filter((t) => t.baseUrl);
-    if (!valid.length) return null;
+  function pickDefaultTrackIndex(tracks, targetLang) {
+    if (!tracks.length) return -1;
 
-    // 1. Prefer Traditional Chinese (manual first, then asr)
-    const manualZh = valid.find((t) => TRAD_ZH_RE.test(t.languageCode) && t.kind !== 'asr');
-    if (manualZh) return manualZh;
-    const asrZh = valid.find((t) => TRAD_ZH_RE.test(t.languageCode));
-    if (asrZh) return asrZh;
+    // 1. Track matching user's target language (manual first, then asr)
+    const exactManual = tracks.findIndex((t) => isSameAsTargetLang(t.languageCode, targetLang) && t.kind !== 'asr');
+    if (exactManual !== -1) return exactManual;
+    const exactAsr = tracks.findIndex((t) => isSameAsTargetLang(t.languageCode, targetLang));
+    if (exactAsr !== -1) return exactAsr;
 
-    // 2. Otherwise prefer manual track over auto-generated
-    const manualOther = valid.find((t) => t.kind !== 'asr');
-    if (manualOther) return manualOther;
+    // 2. Manual tracks (prefer English if multiple manual tracks exist, else first manual)
+    const manualEn = tracks.findIndex((t) => t.kind !== 'asr' && /^en(-|$)/i.test(t.languageCode));
+    if (manualEn !== -1) return manualEn;
+    const manualFirst = tracks.findIndex((t) => t.kind !== 'asr');
+    if (manualFirst !== -1) return manualFirst;
 
-    // 3. Fallback to first available track (e.g. auto-generated English/Japanese/Italian)
-    return valid[0];
+    // 3. Fallback to first YouTube auto-generated (asr) track
+    return 0;
   }
 
-  async function translateRawCuesToZhTw(token) {
+  function hasAnyConfiguredSlot() {
+    return (settings.apiSlots || []).some(
+      (s) => s && (s.provider === 'custom' ? Boolean((s.baseUrl || '').trim()) : Boolean((s.apiKey || '').trim()))
+    );
+  }
+
+  async function translateRawCues(token) {
     if (!rawOriginalCues.length) return;
 
-    const cacheKey = `${currentVideoId}:zh-TW`;
+    const targetLang = settings.targetLang || 'zh-TW';
+    const targetLabel = TARGET_LANG_LABELS[targetLang] || targetLang;
+    const cacheKey = `${currentVideoId}:${rawSourceLang}:${targetLang}`;
+
     const cached = await chrome.runtime.sendMessage({ type: 'GET_CACHED_SUBTITLES', cacheKey });
     if (token !== runToken) return;
     if (cached?.ok && cached.entry?.cues?.length === rawOriginalCues.length) {
       cues = cached.entry.cues;
-      activeSourceLabel = `Gemini 繁中 (原: ${rawSourceLang})`;
+      activeSourceLabel = cached.entry.sourceLabel || `${targetLabel} (原: ${rawSourceLang})`;
       setBusy(false, '');
       lastRenderedCueIdx = -1;
       renderSubtitleAtCurrentTime();
@@ -648,11 +753,12 @@
       return;
     }
 
-    if (!settings.apiKey) {
+    if (!hasAnyConfiguredSlot()) {
       cues = rawOriginalCues.map((c) => ({ ...c }));
       activeSourceLabel = `原文 ${rawSourceLang} (未設 API Key)`;
-      setBusy(false, '請設定 Gemini API Key 以翻譯成繁中');
+      setBusy(false, '請設定 API Key 以開啟 AI 翻譯');
       lastRenderedCueIdx = -1;
+      renderSubtitleAtCurrentTime();
       return;
     }
 
@@ -684,13 +790,35 @@
 
     let completedCues = 0;
     let queueIdx = 0;
+    // Start each new video / translation run from API Slot 1 (index 0)
+    let activeSlotIndex = 0;
+    let activeProvider = settings.apiSlots?.[0]?.provider || 'gemini';
 
-    setBusy(true, `Gemini 翻譯中 (0/${rawOriginalCues.length})`);
+    // For long videos (>10 batches / ~20+ min), burst first 3 batches immediately
+    // then pace remaining batches (~13 RPM) to avoid hitting free-tier 15 RPM limits.
+    const needsPacing = orderedStarts.length > 10;
+    const INITIAL_BURST = 3;
+    const PACE_INTERVAL_MS = 4500;
+    let nextSendAt = 0;
+
+    setBusy(true, `AI 翻譯中 (0/${rawOriginalCues.length})`);
 
     async function worker() {
       while (queueIdx < orderedStarts.length) {
         if (token !== runToken) return;
-        const start = orderedStarts[queueIdx++];
+        const myOrder = queueIdx++;
+        const start = orderedStarts[myOrder];
+
+        if (needsPacing && myOrder >= INITIAL_BURST) {
+          const now = Date.now();
+          const waitMs = Math.max(0, nextSendAt - now);
+          nextSendAt = Math.max(now, nextSendAt) + PACE_INTERVAL_MS;
+          if (waitMs > 0) {
+            await new Promise((r) => setTimeout(r, waitMs));
+            if (token !== runToken) return;
+          }
+        }
+
         const slice = rawOriginalCues.slice(start, start + BATCH_SIZE);
         const batchInput = slice.map((c, offset) => ({ i: start + offset, t: c.orig }));
 
@@ -700,13 +828,20 @@
             videoId: currentVideoId,
             videoTitle: currentVideoTitle,
             sourceLang: rawSourceLang,
+            targetLang,
+            preferredSlotIndex: activeSlotIndex,
             batch: batchInput
           }
         });
 
         if (token !== runToken) return;
         if (!resp?.ok) {
-          throw new Error(resp?.error || 'Gemini translation failed');
+          throw new Error(resp?.error || 'AI translation failed');
+        }
+
+        if (typeof resp.usedSlotIndex === 'number') {
+          activeSlotIndex = resp.usedSlotIndex;
+          activeProvider = resp.usedProvider || activeProvider;
         }
 
         for (const item of resp.translations) {
@@ -716,7 +851,9 @@
         }
 
         completedCues += slice.length;
-        setBusy(true, `Gemini 翻譯中 (${Math.min(completedCues, rawOriginalCues.length)}/${rawOriginalCues.length})`);
+        const provName = PROVIDER_LABELS[activeProvider] || activeProvider;
+        const slotNote = activeSlotIndex > 0 ? `(備援${activeSlotIndex + 1})` : '';
+        setBusy(true, `${provName}${slotNote} 翻譯中 (${Math.min(completedCues, rawOriginalCues.length)}/${rawOriginalCues.length})`);
         lastRenderedCueIdx = -1;
         renderSubtitleAtCurrentTime();
         if (drawerEl?.classList.contains('open')) renderDrawerList();
@@ -728,7 +865,9 @@
 
     if (token !== runToken) return;
 
-    activeSourceLabel = `Gemini 繁中 (原: ${rawSourceLang})`;
+    const provName = PROVIDER_LABELS[activeProvider] || activeProvider;
+    const slotNote = activeSlotIndex > 0 ? ` 備援${activeSlotIndex + 1}` : '';
+    activeSourceLabel = `${provName}${slotNote} ${targetLabel} (原: ${rawSourceLang})`;
     setBusy(false, '');
 
     await chrome.runtime.sendMessage({
@@ -736,6 +875,8 @@
       cacheKey,
       payload: {
         sourceLang: rawSourceLang,
+        targetLang,
+        sourceLabel: activeSourceLabel,
         cues
       }
     });
@@ -745,9 +886,13 @@
     const token = ++runToken;
     if (!rawOriginalCues.length) return;
 
-    if (isNativeZhTw || !settings.translateToZhTw) {
+    const targetLang = settings.targetLang || 'zh-TW';
+    isSameLang = isSameAsTargetLang(rawSourceLang, targetLang);
+
+    if (isSameLang || !settings.translateEnabled) {
       cues = rawOriginalCues.map((c) => ({ ...c }));
-      activeSourceLabel = isNativeZhTw ? `原生繁中 (${rawSourceLang})` : `原文字幕 (${rawSourceLang})`;
+      const label = TARGET_LANG_LABELS[targetLang] || targetLang;
+      activeSourceLabel = isSameLang ? `原生 ${label} (${rawSourceLang})` : `原文字幕 (${rawSourceLang})`;
       setBusy(false, '');
       lastRenderedCueIdx = -1;
       renderSubtitleAtCurrentTime();
@@ -756,11 +901,46 @@
     }
 
     try {
-      await translateRawCuesToZhTw(token);
+      await translateRawCues(token);
     } catch (err) {
       if (token !== runToken) return;
       console.error('[YT-Gemini-Sub] translate error:', err);
       setBusy(false, `翻譯失敗: ${err?.message || err}`);
+    }
+  }
+
+  async function loadTrackByIndex(idx) {
+    const track = availableTracks[idx];
+    if (!track) return;
+
+    const token = ++runToken;
+    selectedTrackIndex = idx;
+    rawSourceLang = track.languageCode;
+    isSameLang = isSameAsTargetLang(rawSourceLang, settings.targetLang || 'zh-TW');
+    rawOriginalCues = [];
+    cues = [];
+    lastRenderedCueIdx = -1;
+    setBusy(true, `載入 ${formatTrackLabel(track)}...`);
+
+    try {
+      const ttResp = await sendBridgeRequest('FETCH_TIMEDTEXT', {
+        baseUrl: track.baseUrl,
+        videoId: currentVideoId,
+        languageCode: track.languageCode
+      });
+      if (token !== runToken) return;
+
+      rawOriginalCues = parseJson3ToCues(ttResp.json);
+      if (!rawOriginalCues.length) {
+        setBusy(false, '字幕內容為空');
+        return;
+      }
+
+      await applyTranslationMode();
+    } catch (err) {
+      if (token !== runToken) return;
+      console.error('[YT-Gemini-Sub] loadTrackByIndex error:', err);
+      setBusy(false, `載入失敗: ${err?.message || err}`);
     }
   }
 
@@ -770,9 +950,11 @@
 
     const token = ++runToken;
     currentVideoId = videoId;
+    availableTracks = [];
+    selectedTrackIndex = -1;
     rawOriginalCues = [];
     rawSourceLang = '';
-    isNativeZhTw = false;
+    isSameLang = false;
     cues = [];
     lastRenderedCueIdx = -1;
     activeSourceLabel = '';
@@ -786,32 +968,15 @@
       if (token !== runToken) return;
 
       currentVideoTitle = playerData.videoTitle || '';
-      const tracks = playerData.captionTracks || [];
-      const chosen = pickCaptionTrack(tracks);
+      availableTracks = (playerData.captionTracks || []).filter((t) => t.baseUrl);
 
-      if (!chosen) {
+      if (!availableTracks.length) {
         setBusy(false, '此影片無內建字幕');
         return;
       }
 
-      rawSourceLang = chosen.languageCode;
-      isNativeZhTw = TRAD_ZH_RE.test(rawSourceLang);
-
-      setBusy(true, '載入字幕中...');
-      const ttResp = await sendBridgeRequest('FETCH_TIMEDTEXT', {
-        baseUrl: chosen.baseUrl,
-        videoId,
-        languageCode: chosen.languageCode
-      });
-      if (token !== runToken) return;
-
-      rawOriginalCues = parseJson3ToCues(ttResp.json);
-      if (!rawOriginalCues.length) {
-        setBusy(false, '字幕內容為空');
-        return;
-      }
-
-      await applyTranslationMode();
+      const defaultIdx = pickDefaultTrackIndex(availableTracks, settings.targetLang || 'zh-TW');
+      await loadTrackByIndex(defaultIdx);
     } catch (err) {
       if (token !== runToken) return;
       console.error('[YT-Gemini-Sub] processCurrentVideo error:', err);
@@ -838,6 +1003,8 @@
         processCurrentVideo();
       } else if (!nextVid) {
         currentVideoId = null;
+        availableTracks = [];
+        selectedTrackIndex = -1;
         rawOriginalCues = [];
         cues = [];
         runToken++;
@@ -846,13 +1013,14 @@
 
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       if (message?.type === 'SETTINGS_UPDATED' && message.settings) {
-        const prevTranslate = settings.translateToZhTw;
+        const prevTranslate = settings.translateEnabled;
+        const prevTarget = settings.targetLang;
         settings = message.settings;
         applyOverlayStyles();
         updateNativeCcVisibility();
         updateControlsUI();
         lastRenderedCueIdx = -1;
-        if (currentVideoId && prevTranslate !== settings.translateToZhTw) {
+        if (currentVideoId && (prevTranslate !== settings.translateEnabled || prevTarget !== settings.targetLang)) {
           applyTranslationMode();
         }
         sendResponse({ ok: true });
@@ -864,9 +1032,24 @@
           sourceLabel: activeSourceLabel,
           statusText,
           isBusy,
-          isNativeZhTw,
+          isSameLang,
+          targetLang: settings.targetLang,
+          tracks: availableTracks.map((t, index) => ({
+            index,
+            languageCode: t.languageCode,
+            name: t.name,
+            kind: t.kind,
+            label: formatTrackLabel(t)
+          })),
+          selectedTrackIndex,
           cueCount: cues.length
         });
+      } else if (message?.type === 'SELECT_TRACK') {
+        const idx = Number(message.trackIndex);
+        if (currentVideoId && !Number.isNaN(idx) && availableTracks[idx]) {
+          loadTrackByIndex(idx);
+        }
+        sendResponse({ ok: true });
       }
       return false;
     });

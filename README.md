@@ -1,17 +1,21 @@
-# YouTube Gemini Subtitles
+# YouTube AI Subtitles (`youtube-gemini-subtitles`)
 
 一個適用於 **Microsoft Edge** 與 **Google Chrome** 的 Manifest V3 瀏覽器擴充功能。  
-讀取 YouTube 影片既有的字幕軌道，若非繁體中文，可自由切換是否透過 **Google Gemini API** 翻譯成自然流暢的**繁體中文（台灣用語）**，並以自訂 Shadow DOM 字幕框呈現。
+讀取 YouTube 影片既有的字幕軌道，支援多國目標語言顯示與翻譯（**繁體中文（台灣）**、**日文**、**韓文**、**簡體中文**、**英文**），並支援 **1～3 組混合 AI API 自動備援**與長片防限速節流。
 
-## 主要特色
+## 主要特色（v2.0.0）
 
-- **原生繁中優先、非繁中可選翻譯**：影片本身已有繁體中文字幕時直接顯示；若為英文、日文、義大利文、韓文等其他語言，可隨時點擊播放器右上角的 `繁中翻譯: 開 / 關` 切換。
-- **極速分段平行翻譯**：優先翻譯目前播放時間點附近的段落（每批 40 句、3 條平行處理），並支援本地快取，重看或拖曳進度條免重複扣額度。
-- **PoToken (`&pot=`) 相容**：自動攔截並取得 YouTube 播放器產生的即時 `pot` token，支援 JSON3 與 XML (`srv3` / `srv1`) 字幕格式。
-- **自訂字幕疊加層**：
-  - 雙語對照顯示（繁體中文 + 原文）
-  - 字幕時間微調（播放器 `-0.5s` / `同步 0s` / `+0.5s` 快速按鈕，Popup 另提供 `-10s` ～ `+10s` 滑桿）
-  - 字體大小、背景透明度、底部距離微調與隱藏 YouTube 原生字幕框
+- **5 種目標顯示語言**：支援 **繁體中文（台灣，預設）**、**日本語**、**한국어**、**简体中文（中国）**、**English**；來源字幕與目標語言相同時直接顯示，不同且開啟 AI 翻譯時才呼叫 API。
+- **來源字幕軌道切換**：預設優先順序為「目標語言一致 > 人工字幕（`manual`）> YouTube 自動產生（`asr`）」，並可在**播放器控制列**與 **Popup 設定視窗**隨時手動切換來源軌道。
+- **1～3 組混用 AI API 自動備援**：
+  - 支援 **Google Gemini**、**OpenAI**、**Anthropic Claude**、**Groq** 與 **自訂 OpenAI 相容端點（Ollama / OpenRouter 等）**。
+  - 主力（API 1）失敗時自動於該次翻譯暫時切換至備援 API 2 / API 3，下一部影片仍優先嘗試主力 1。
+- **長片智慧節流與本地快取**：
+  - 前 3 批（約 6 分鐘）立刻全速翻譯，超過 20 分鐘的長片後續批次自動節流（約 13 RPM）並支援 `429` 自動重試，大幅降低免費方案觸發每分鐘限速的機率。
+  - 翻譯結果快取於本機 `chrome.storage.local`，重看或拖曳進度條不重複扣額度。
+- **自訂字幕疊加層與時間微調**：
+  - 雙語對照顯示、字體大小／透明度／底部距離調整
+  - 字幕時間微調（`-0.5s` / `同步 0s` / `+0.5s` 快速調整，Popup 另提供 `-10s` ～ `+10s` 滑桿）
   - 字幕時間軸列表（點擊跳轉時間）與 **匯出 `.srt`**
 
 ## 安裝方式（Chrome / Edge）
@@ -20,9 +24,9 @@
 2. 開啟擴充功能管理頁面：
    - **Edge**：`edge://extensions/`
    - **Chrome**：`chrome://extensions/`
-3. 開啟 **「開發人員模式」**。
+3. 開啟 **「開發人員模式」**（Developer mode）。
 4. 點擊 **「載入解壓縮」** / **「載入未封裝項目」**，選取本專案資料夾。
-5. 點擊瀏覽器工具列上的擴充功能圖示，填入您的 **Gemini API Key**（可於 [Google AI Studio](https://aistudio.google.com/apikey) 免費取得）並按 **「測試」** 確認連線成功。
+5. 點擊工具列上的擴充功能圖示，在「主力 1」填入您的 API Key（例如於 [Google AI Studio](https://aistudio.google.com/apikey) 免費取得 Gemini Key）並按 **「測試」** 確認連線成功。
 
 ## 專案結構
 
@@ -30,14 +34,14 @@
 youtube-gemini-subtitles/
 ├── manifest.json                 # Manifest V3 設定檔
 ├── background/
-│   └── service-worker.js         # Gemini API 呼叫、設定管理與本地快取
+│   └── service-worker.js         # 多 AI 引擎呼叫、備援容錯、設定與快取
 ├── content/
 │   ├── page-bridge.js            # MAIN world 腳本：讀取軌道與攔截 PoToken
-│   └── content.js                # Shadow DOM 自訂字幕框、控制列與時間軸面板
+│   └── content.js                # Shadow DOM 自訂字幕框、控制列、節流與時間軸面板
 ├── popup/
-│   ├── popup.html                # 擴充功能設定視窗
+│   ├── popup.html                # 擴充功能設定視窗（3 組 AI 分頁與軌道切換）
 │   ├── popup.css                 # 暗色主題樣式
-│   └── popup.js                  # 設定同步與 API Key 測試
+│   └── popup.js                  # 設定同步與各組 API 連線測試
 ├── icons/                        # 16x16 / 48x48 / 128x128 圖示
 ├── PRIVACY.md                    # 隱私權說明
 └── LICENSE                       # MIT License
@@ -45,4 +49,4 @@ youtube-gemini-subtitles/
 
 ## 隱私說明
 
-本擴充功能**不包含任何開發者伺服器**。您的 Gemini API Key 與字幕快取僅儲存在瀏覽器本機的 `chrome.storage.local`，僅在您啟用翻譯時將字幕文字直接傳送至 Google Gemini API。詳見 [PRIVACY.md](PRIVACY.md)。
+本擴充功能**不包含任何開發者伺服器**。您的 API Key、設定與字幕快取僅儲存在瀏覽器本機的 `chrome.storage.local`，僅在您啟用翻譯時將字幕文字直接傳送至您設定的 AI API 端點。詳見 [PRIVACY.md](PRIVACY.md)。

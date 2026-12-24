@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8">
-  <title>YouTube Gemini 繁中字幕</title>
+  <title>YouTube AI 字幕</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -10,8 +10,8 @@
     <div class="title-wrap">
       <img src="../icons/icon-48.png" alt="" class="logo">
       <div>
-        <h1>YouTube Gemini 繁中字幕</h1>
-        <p class="subtitle">讀取影片原本字幕，由 Gemini 翻譯成繁體中文</p>
+        <h1>YouTube AI 多語字幕</h1>
+        <p class="subtitle">支援繁中 / 日 / 韓 / 簡中 / 英，1-3 組 AI 自動備援</p>
       </div>
     </div>
     <label class="switch" title="啟用/停用字幕">
@@ -25,43 +25,82 @@
       <span class="status-dot" id="statusDot"></span>
       <span class="status-text" id="statusText">檢查目前分頁...</span>
     </div>
+    <div class="field" id="popupTrackWrap" style="display: none; margin-top: 8px; margin-bottom: 0;">
+      <label for="popupTrackSelect">目前影片來源字幕軌道</label>
+      <select id="popupTrackSelect"></select>
+    </div>
   </section>
 
   <section class="card">
-    <h2>Gemini API 設定</h2>
+    <div class="field" style="margin-bottom: 0;">
+      <label for="targetLang">目標顯示語言（預設繁體中文）</label>
+      <select id="targetLang">
+        <option value="zh-TW">繁體中文（台灣）</option>
+        <option value="ja">日本語（日文）</option>
+        <option value="ko">한국어（韓文）</option>
+        <option value="zh-CN">简体中文（中国）</option>
+        <option value="en">English（英文）</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>AI 翻譯引擎設定（自動備援 1 → 2 → 3）</h2>
+    <div class="slot-tabs" id="slotTabs">
+      <button type="button" class="slot-tab active" data-slot="0">
+        <span class="slot-dot" id="slotDot0"></span>主力 1 (必填)
+      </button>
+      <button type="button" class="slot-tab" data-slot="1">
+        <span class="slot-dot" id="slotDot1"></span>備援 2 (選填)
+      </button>
+      <button type="button" class="slot-tab" data-slot="2">
+        <span class="slot-dot" id="slotDot2"></span>備援 3 (選填)
+      </button>
+    </div>
+
     <div class="field">
-      <label for="apiKey">Gemini API Key</label>
+      <label for="slotProvider">AI 廠商</label>
+      <select id="slotProvider">
+        <option value="gemini">Google Gemini</option>
+        <option value="openai">OpenAI (GPT)</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="groq">Groq (超快推論)</option>
+        <option value="custom">自訂 OpenAI 相容端點 (Ollama / OpenRouter)</option>
+      </select>
+    </div>
+
+    <div class="field" id="slotBaseUrlWrap" style="display: none;">
+      <label for="slotBaseUrl">API Base URL</label>
+      <input type="text" id="slotBaseUrl" placeholder="例如: https://openrouter.ai/api/v1" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <label for="slotApiKey" id="slotApiKeyLabel">API Key</label>
       <div class="input-row">
-        <input type="password" id="apiKey" placeholder="輸入 AIza... API Key" autocomplete="off">
+        <input type="password" id="slotApiKey" placeholder="輸入 API Key" autocomplete="off">
         <button type="button" class="btn btn-ghost btn-sm" id="btnToggleKey">顯示</button>
         <button type="button" class="btn btn-secondary btn-sm" id="btnTestKey">測試</button>
       </div>
       <div class="hint" id="apiTestResult"></div>
     </div>
 
-    <div class="field">
-      <label for="model">Gemini 模型</label>
-      <select id="model">
-        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (推薦・極速省額度)</option>
-        <option value="gemini-3.5-flash">gemini-3.5-flash (均衡)</option>
-        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-        <option value="gemini-2.5-pro">gemini-2.5-pro (高精準度)</option>
-        <option value="__custom__">自訂模型名稱...</option>
-      </select>
-      <input type="text" id="customModel" placeholder="例如: gemini-3.6-flash" style="display: none; margin-top: 6px;">
+    <div class="field" style="margin-bottom: 0;">
+      <label for="slotModel">模型</label>
+      <select id="slotModel"></select>
+      <input type="text" id="slotCustomModel" placeholder="輸入自訂模型名稱" style="display: none; margin-top: 6px;">
     </div>
   </section>
 
   <section class="card">
-    <h2>字幕與翻譯選項</h2>
-    <label class="check-row">
-      <input type="checkbox" id="translateToZhTw">
-      <span>影片字幕非繁體中文時，開啟 Gemini 繁體中文翻譯</span>
+    <h2>字幕選項</h2>
+    <label class="check-row" style="margin-top: 0;">
+      <input type="checkbox" id="translateEnabled">
+      <span>來源字幕與目標語言不同時，開啟 AI 翻譯</span>
     </label>
 
     <label class="check-row">
       <input type="checkbox" id="dualSubtitles">
-      <span>顯示雙語字幕（繁體中文 + 原文）</span>
+      <span>顯示雙語字幕（翻譯 + 原文）</span>
     </label>
 
     <label class="check-row">
@@ -71,7 +110,7 @@
   </section>
 
   <section class="card">
-    <h2>外觀微調</h2>
+    <h2>外觀與同步微調</h2>
     <div class="range-field">
       <div class="range-head">
         <label for="fontSize">字體大小</label>
