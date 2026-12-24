@@ -1,4 +1,4 @@
-# YouTube AI Subtitles (`youtube-gemini-subtitles`)
+# YouTube AI Subtitles
 
 一個適用於 **Microsoft Edge** 與 **Google Chrome** 的 Manifest V3 瀏覽器擴充功能。  
 讀取 YouTube 影片既有的字幕軌道，支援多國目標語言顯示與翻譯（**繁體中文（台灣）**、**日文**、**韓文**、**簡體中文**、**英文**），並支援 **1～3 組混合 AI API 自動備援**與長片防限速節流。
