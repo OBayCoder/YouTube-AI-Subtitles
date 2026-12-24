@@ -280,42 +280,58 @@ async function handleTranslateBatch({ sourceLang, targetLang, batch, videoTitle,
 
   const slots = settings.apiSlots || [];
   const startIdx = Math.max(0, Math.min(slots.length - 1, preferredSlotIndex || 0));
-  const errors = [];
 
-  for (let i = startIdx; i < slots.length; i++) {
-    const slot = slots[i];
-    if (!isSlotConfigured(slot)) continue;
+  // Build circular slot order starting from startIdx so the last backup wraps back to Slot 1
+  const circularIndices = [];
+  for (let offset = 0; offset < slots.length; offset++) {
+    const idx = (startIdx + offset) % slots.length;
+    if (isSlotConfigured(slots[idx])) {
+      circularIndices.push(idx);
+    }
+  }
 
-    const hasNextBackup = slots.slice(i + 1).some((s) => isSlotConfigured(s));
+  if (!circularIndices.length) {
+    throw new Error('MISSING_API_KEY');
+  }
 
-    for (let attempt = 0; attempt < 2; attempt++) {
+  // Hard cap: at most 2 passes (2nd pass only runs after a 6s cooldown if a 429 rate-limit occurred)
+  const MAX_PASSES = 2;
+  let errors = [];
+
+  for (let pass = 0; pass < MAX_PASSES; pass++) {
+    errors = [];
+    let sawRateLimit = false;
+
+    for (const idx of circularIndices) {
+      const slot = slots[idx];
       try {
         const rawText = await invokeSlot(slot, systemPrompt, userPrompt);
         const translations = extractJsonArray(rawText);
         return {
           translations,
-          usedSlotIndex: i,
+          usedSlotIndex: idx,
           usedProvider: slot.provider,
           usedModel: slot.model
         };
       } catch (err) {
         const msg = err?.message || String(err);
-        const isRateLimit = /429|rate.?limit|quota|resource.?exhausted/i.test(msg);
-        if (isRateLimit && !hasNextBackup && attempt === 0) {
-          console.warn(`[YT-AI-Sub] Slot ${i + 1} (${slot.provider}) hit rate limit, retrying in 6s...`);
-          await new Promise((r) => setTimeout(r, 6000));
-          continue;
+        if (/429|rate.?limit|quota|resource.?exhausted/i.test(msg)) {
+          sawRateLimit = true;
         }
-        console.warn(`[YT-AI-Sub] Slot ${i + 1} (${slot.provider}) failed:`, msg);
-        errors.push(`API ${i + 1} (${slot.provider}): ${msg}`);
-        break;
+        console.warn(`[YT-AI-Sub] Slot ${idx + 1} (${slot.provider}) failed (pass ${pass + 1}):`, msg);
+        errors.push(`API ${idx + 1} (${slot.provider}): ${msg}`);
       }
     }
+
+    // Only do a single cooldown + 2nd pass if at least one slot hit a transient rate limit
+    if (sawRateLimit && pass === 0) {
+      console.warn('[YT-AI-Sub] All configured slots hit errors (with 429); cooling down 6s before final wrap-around pass...');
+      await new Promise((r) => setTimeout(r, 6000));
+      continue;
+    }
+    break;
   }
 
-  if (!errors.length) {
-    throw new Error('MISSING_API_KEY');
-  }
   throw new Error(errors.join(' | '));
 }
 
