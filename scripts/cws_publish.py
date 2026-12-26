@@ -124,7 +124,7 @@ def build_cws_zip():
     with open(os.path.join(REPO_DIR, 'manifest.json'), 'r', encoding='utf-8') as f:
         version = json.load(f)['version']
     out_zip = os.path.join(os.path.dirname(REPO_DIR), f'youtube-ai-subtitles-v{version}-cws.zip')
-    include_dirs = ('background', 'content', 'popup', 'icons')
+    include_dirs = ('background', 'content', 'popup', 'icons', '_locales')
     exclude_files = {'store-icon-128.png', '.DS_Store'}
 
     with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
@@ -140,6 +140,31 @@ def build_cws_zip():
     return out_zip, version
 
 
+def get_access_token(cfg):
+    token_res = http_json(TOKEN_URL, data={
+        'client_id': cfg['client_id'],
+        'client_secret': cfg['client_secret'],
+        'refresh_token': cfg['refresh_token'],
+        'grant_type': 'refresh_token'
+    })
+    return token_res['access_token']
+
+
+def cmd_status(args):
+    cfg = load_config()
+    pub_id = args.publisher_id or cfg.get('publisher_id')
+    ext_id = args.extension_id or cfg.get('extension_id')
+    if not pub_id or not ext_id:
+        raise SystemExit('publisher_id and extension_id are required in config')
+    access_token = get_access_token(cfg)
+    url = f'https://chromewebstore.googleapis.com/v2/publishers/{pub_id}/items/{ext_id}:fetchStatus'
+    res = http_json(url, headers={'Authorization': f'Bearer {access_token}'}, method='GET')
+    print(json.dumps({
+        'published': res.get('publishedItemRevisionStatus'),
+        'submitted': res.get('submittedItemRevisionStatus')
+    }, ensure_ascii=False, indent=2))
+
+
 def cmd_publish(args):
     cfg = load_config()
     pub_id = args.publisher_id or cfg.get('publisher_id')
@@ -149,13 +174,7 @@ def cmd_publish(args):
     if not ext_id:
         raise SystemExit('extension_id is missing in config')
 
-    token_res = http_json(TOKEN_URL, data={
-        'client_id': cfg['client_id'],
-        'client_secret': cfg['client_secret'],
-        'refresh_token': cfg['refresh_token'],
-        'grant_type': 'refresh_token'
-    })
-    access_token = token_res['access_token']
+    access_token = get_access_token(cfg)
 
     zip_path, version = build_cws_zip()
     print(f'Packaged v{version}: {zip_path}')
@@ -207,6 +226,11 @@ def main():
     p_pub.add_argument('--extension-id')
     p_pub.add_argument('--upload-only', action='store_true')
     p_pub.set_defaults(func=cmd_publish)
+
+    p_st = sub.add_parser('status')
+    p_st.add_argument('--publisher-id')
+    p_st.add_argument('--extension-id')
+    p_st.set_defaults(func=cmd_status)
 
     args = parser.parse_args()
     args.func(args)

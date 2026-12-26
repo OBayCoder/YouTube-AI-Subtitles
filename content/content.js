@@ -2,12 +2,17 @@
   const BRIDGE_SOURCE = 'yt-gemini-sub-bridge';
   const CONTENT_SOURCE = 'yt-gemini-sub-content';
 
+  const t = (key, ...subs) => {
+    const msg = chrome.i18n?.getMessage?.(key, subs.map(String));
+    return msg || key;
+  };
+
   const TARGET_LANG_LABELS = {
-    'zh-TW': '繁中',
-    ja: '日文',
-    ko: '韓文',
-    'zh-CN': '簡中',
-    en: 'EN'
+    'zh-TW': t('shortLangZhTw'),
+    ja: t('shortLangJa'),
+    ko: t('shortLangKo'),
+    'zh-CN': t('shortLangZhCn'),
+    en: t('shortLangEn')
   };
 
   const TARGET_MATCHERS = {
@@ -90,7 +95,7 @@
   }
 
   function formatTrackLabel(track) {
-    const typeTag = track.kind === 'asr' ? 'YT自動' : '人工';
+    const typeTag = track.kind === 'asr' ? t('trackTypeAsr') : t('trackTypeManual');
     const name = track.name || track.languageCode;
     return `${name} (${typeTag})`;
   }
@@ -197,7 +202,7 @@
   function updateControlsUI() {
     if (!shadowRoot) return;
     if (pillToggleBtn) {
-      pillToggleBtn.textContent = settings.enabled ? '字幕: 開' : '字幕: 關';
+      pillToggleBtn.textContent = settings.enabled ? t('pillSubOn') : t('pillSubOff');
       pillToggleBtn.classList.toggle('active', settings.enabled);
     }
     if (pillTargetSelect) {
@@ -208,23 +213,23 @@
         pillTranslateBtn.style.display = 'none';
       } else {
         pillTranslateBtn.style.display = 'inline-block';
-        pillTranslateBtn.textContent = settings.translateEnabled ? 'AI翻譯: 開' : 'AI翻譯: 關';
+        pillTranslateBtn.textContent = settings.translateEnabled ? t('pillAiOn') : t('pillAiOff');
         pillTranslateBtn.classList.toggle('active', settings.translateEnabled);
       }
     }
     if (pillDualBtn) {
       pillDualBtn.style.display = isSameLang || !settings.translateEnabled ? 'none' : 'inline-block';
-      pillDualBtn.textContent = settings.dualSubtitles ? '雙語: 開' : '雙語: 關';
+      pillDualBtn.textContent = settings.dualSubtitles ? t('pillDualOn') : t('pillDualOff');
       pillDualBtn.classList.toggle('active', settings.dualSubtitles);
     }
     if (pillSyncValBtn) {
       const sec = (settings.subtitleOffsetMs || 0) / 1000;
       const sign = sec > 0 ? '+' : '';
-      pillSyncValBtn.textContent = sec === 0 ? '同步 0s' : `同步 ${sign}${sec.toFixed(1)}s`;
+      pillSyncValBtn.textContent = sec === 0 ? t('pillSyncZero') : t('pillSyncVal', `${sign}${sec.toFixed(1)}`);
       pillSyncValBtn.classList.toggle('active', sec !== 0);
     }
     if (statusBadgeEl) {
-      statusBadgeEl.textContent = statusText || activeSourceLabel || '就緒';
+      statusBadgeEl.textContent = statusText || activeSourceLabel || t('pillReady');
     }
     renderTrackOptions();
   }
@@ -417,29 +422,29 @@
         }
       </style>
       <div class="pill-bar" id="pillBar">
-        <span class="status-badge" id="statusBadge">就緒</span>
-        <button class="pill-btn" id="btnToggle">字幕: 開</button>
-        <select class="pill-select" id="targetLangSelect" title="選擇目標翻譯語言">
-          <option value="zh-TW">目標: 繁中</option>
-          <option value="ja">目標: 日文</option>
-          <option value="ko">目標: 韓文</option>
-          <option value="zh-CN">目標: 簡中</option>
-          <option value="en">目標: 英文</option>
+        <span class="status-badge" id="statusBadge">${t('pillReady')}</span>
+        <button class="pill-btn" id="btnToggle">${t('pillSubOn')}</button>
+        <select class="pill-select" id="targetLangSelect">
+          <option value="zh-TW">${t('targetPrefixZhTw')}</option>
+          <option value="ja">${t('targetPrefixJa')}</option>
+          <option value="ko">${t('targetPrefixKo')}</option>
+          <option value="zh-CN">${t('targetPrefixZhCn')}</option>
+          <option value="en">${t('targetPrefixEn')}</option>
         </select>
-        <button class="pill-btn" id="btnTranslate">AI翻譯: 開</button>
-        <select class="pill-select" id="trackSelect" title="選擇來源字幕軌道" style="display:none;"></select>
-        <button class="pill-btn" id="btnDual">雙語: 開</button>
-        <button class="pill-btn" id="btnSyncEarly" title="字幕提前 0.5 秒">-0.5s</button>
-        <button class="pill-btn" id="btnSyncVal" title="點擊歸零">同步 0s</button>
-        <button class="pill-btn" id="btnSyncLate" title="字幕延後 0.5 秒">+0.5s</button>
-        <button class="pill-btn" id="btnList">字幕列表</button>
+        <button class="pill-btn" id="btnTranslate">${t('pillAiOn')}</button>
+        <select class="pill-select" id="trackSelect" style="display:none;"></select>
+        <button class="pill-btn" id="btnDual">${t('pillDualOn')}</button>
+        <button class="pill-btn" id="btnSyncEarly">-0.5s</button>
+        <button class="pill-btn" id="btnSyncVal">${t('pillSyncZero')}</button>
+        <button class="pill-btn" id="btnSyncLate">+0.5s</button>
+        <button class="pill-btn" id="btnList">${t('pillList')}</button>
       </div>
       <div class="drawer" id="drawer">
         <div class="drawer-head">
-          <span>字幕時間軸</span>
+          <span>${t('drawerTitle')}</span>
           <div class="drawer-actions">
-            <button class="pill-btn" id="btnExportSrt">匯出 SRT</button>
-            <button class="pill-btn" id="btnCloseDrawer">關閉</button>
+            <button class="pill-btn" id="btnExportSrt">${t('exportSrt')}</button>
+            <button class="pill-btn" id="btnCloseDrawer">${t('closeBtn')}</button>
           </div>
         </div>
         <div class="drawer-list" id="drawerList"></div>
@@ -588,7 +593,7 @@
       empty.style.padding = '16px';
       empty.style.color = '#94a3b8';
       empty.style.fontSize = '12px';
-      empty.textContent = isBusy ? '正在載入與翻譯字幕...' : '此影片無字幕資料';
+      empty.textContent = isBusy ? t('drawerLoading') : t('drawerEmpty');
       drawerListEl.appendChild(empty);
       return;
     }
@@ -755,8 +760,8 @@
 
     if (!hasAnyConfiguredSlot()) {
       cues = rawOriginalCues.map((c) => ({ ...c }));
-      activeSourceLabel = `原文 ${rawSourceLang} (未設 API Key)`;
-      setBusy(false, '請設定 API Key 以開啟 AI 翻譯');
+      activeSourceLabel = t('labelOrigNoKey', rawSourceLang);
+      setBusy(false, t('statusMissingKey'));
       lastRenderedCueIdx = -1;
       renderSubtitleAtCurrentTime();
       return;
@@ -801,7 +806,7 @@
     const PACE_INTERVAL_MS = 4500;
     let nextSendAt = 0;
 
-    setBusy(true, `AI 翻譯中 (0/${rawOriginalCues.length})`);
+    setBusy(true, t('statusTranslating', 0, rawOriginalCues.length));
 
     async function worker() {
       while (queueIdx < orderedStarts.length) {
@@ -852,8 +857,8 @@
 
         completedCues += slice.length;
         const provName = PROVIDER_LABELS[activeProvider] || activeProvider;
-        const slotNote = activeSlotIndex > 0 ? `(備援${activeSlotIndex + 1})` : '';
-        setBusy(true, `${provName}${slotNote} 翻譯中 (${Math.min(completedCues, rawOriginalCues.length)}/${rawOriginalCues.length})`);
+        const slotNote = activeSlotIndex > 0 ? `(${t('backupTag', activeSlotIndex + 1)})` : '';
+        setBusy(true, t('statusTranslatingBy', `${provName}${slotNote}`, Math.min(completedCues, rawOriginalCues.length), rawOriginalCues.length));
         lastRenderedCueIdx = -1;
         renderSubtitleAtCurrentTime();
         if (drawerEl?.classList.contains('open')) renderDrawerList();
@@ -866,8 +871,8 @@
     if (token !== runToken) return;
 
     const provName = PROVIDER_LABELS[activeProvider] || activeProvider;
-    const slotNote = activeSlotIndex > 0 ? ` 備援${activeSlotIndex + 1}` : '';
-    activeSourceLabel = `${provName}${slotNote} ${targetLabel} (原: ${rawSourceLang})`;
+    const slotNote = activeSlotIndex > 0 ? ` ${t('backupTag', activeSlotIndex + 1)}` : '';
+    activeSourceLabel = `${provName}${slotNote} ${targetLabel} (${t('labelOrig', rawSourceLang)})`;
     setBusy(false, '');
 
     await chrome.runtime.sendMessage({
@@ -892,7 +897,7 @@
     if (isSameLang || !settings.translateEnabled) {
       cues = rawOriginalCues.map((c) => ({ ...c }));
       const label = TARGET_LANG_LABELS[targetLang] || targetLang;
-      activeSourceLabel = isSameLang ? `原生 ${label} (${rawSourceLang})` : `原文字幕 (${rawSourceLang})`;
+      activeSourceLabel = isSameLang ? t('labelNative', label, rawSourceLang) : t('labelOriginalOnly', rawSourceLang);
       setBusy(false, '');
       lastRenderedCueIdx = -1;
       renderSubtitleAtCurrentTime();
@@ -905,7 +910,7 @@
     } catch (err) {
       if (token !== runToken) return;
       console.error('[YT-Gemini-Sub] translate error:', err);
-      setBusy(false, `翻譯失敗: ${err?.message || err}`);
+      setBusy(false, t('statusTranslateFailed', err?.message || err));
     }
   }
 
@@ -920,7 +925,7 @@
     rawOriginalCues = [];
     cues = [];
     lastRenderedCueIdx = -1;
-    setBusy(true, `載入 ${formatTrackLabel(track)}...`);
+    setBusy(true, t('statusLoadingTrack', formatTrackLabel(track)));
 
     try {
       const ttResp = await sendBridgeRequest('FETCH_TIMEDTEXT', {
@@ -932,7 +937,7 @@
 
       rawOriginalCues = parseJson3ToCues(ttResp.json);
       if (!rawOriginalCues.length) {
-        setBusy(false, '字幕內容為空');
+        setBusy(false, t('statusEmptyCaptions'));
         return;
       }
 
@@ -940,7 +945,7 @@
     } catch (err) {
       if (token !== runToken) return;
       console.error('[YT-Gemini-Sub] loadTrackByIndex error:', err);
-      setBusy(false, `載入失敗: ${err?.message || err}`);
+      setBusy(false, t('statusLoadFailed', err?.message || err));
     }
   }
 
@@ -958,7 +963,7 @@
     cues = [];
     lastRenderedCueIdx = -1;
     activeSourceLabel = '';
-    setBusy(true, '讀取影片字幕軌道...');
+    setBusy(true, t('statusDetecting'));
 
     ensureOverlayMounted();
     updateNativeCcVisibility();
@@ -971,7 +976,7 @@
       availableTracks = (playerData.captionTracks || []).filter((t) => t.baseUrl);
 
       if (!availableTracks.length) {
-        setBusy(false, '此影片無內建字幕');
+        setBusy(false, t('statusNoCaptions'));
         return;
       }
 
@@ -980,7 +985,7 @@
     } catch (err) {
       if (token !== runToken) return;
       console.error('[YT-Gemini-Sub] processCurrentVideo error:', err);
-      setBusy(false, `載入失敗: ${err?.message || err}`);
+      setBusy(false, t('statusLoadFailed', err?.message || err));
     }
   }
 

@@ -1,0 +1,284 @@
+{
+  "extDesc": {
+    "message": "Multi-language YouTube bilingual subtitle overlay with 1-3 AI provider failover (Gemini, OpenAI, Claude, Groq, Custom)."
+  },
+  "popupTitle": {
+    "message": "YouTube AI Subtitles"
+  },
+  "popupSubtitle": {
+    "message": "5 target languages, 1-3 AI failover"
+  },
+  "toggleExtensionTitle": {
+    "message": "Enable/disable subtitles"
+  },
+  "checkingTab": {
+    "message": "Checking current tab..."
+  },
+  "sourceTrackLabel": {
+    "message": "Source caption track"
+  },
+  "targetLangLabel": {
+    "message": "Target display language"
+  },
+  "langZhTw": {
+    "message": "Traditional Chinese (Taiwan)"
+  },
+  "langJa": {
+    "message": "Japanese"
+  },
+  "langKo": {
+    "message": "Korean"
+  },
+  "langZhCn": {
+    "message": "Simplified Chinese (China)"
+  },
+  "langEn": {
+    "message": "English"
+  },
+  "aiSettingsHeading": {
+    "message": "AI Translation Engines (Failover 1 → 2 → 3)"
+  },
+  "slot1Label": {
+    "message": "Primary 1 (Req)"
+  },
+  "slot2Label": {
+    "message": "Backup 2 (Opt)"
+  },
+  "slot3Label": {
+    "message": "Backup 3 (Opt)"
+  },
+  "providerLabel": {
+    "message": "AI Provider"
+  },
+  "providerCustom": {
+    "message": "Custom OpenAI-Compatible (Ollama / OpenRouter)"
+  },
+  "baseUrlLabel": {
+    "message": "API Base URL"
+  },
+  "baseUrlPlaceholder": {
+    "message": "e.g. https://openrouter.ai/api/v1"
+  },
+  "showBtn": {
+    "message": "Show"
+  },
+  "hideBtn": {
+    "message": "Hide"
+  },
+  "testBtn": {
+    "message": "Test"
+  },
+  "modelLabel": {
+    "message": "Model"
+  },
+  "customModelPlaceholder": {
+    "message": "Enter custom model name"
+  },
+  "customModelOption": {
+    "message": "Custom model name..."
+  },
+  "subtitleOptionsHeading": {
+    "message": "Subtitle Options"
+  },
+  "optTranslateEnabled": {
+    "message": "Enable AI translation when source differs from target"
+  },
+  "optDualSubtitles": {
+    "message": "Show bilingual subtitles (translated + original)"
+  },
+  "optHideNativeCC": {
+    "message": "Hide YouTube's built-in captions"
+  },
+  "appearanceHeading": {
+    "message": "Appearance & Timing Sync"
+  },
+  "fontSizeLabel": {
+    "message": "Font size"
+  },
+  "bgOpacityLabel": {
+    "message": "Background opacity"
+  },
+  "bottomOffsetLabel": {
+    "message": "Bottom offset"
+  },
+  "syncOffsetLabel": {
+    "message": "Timing offset (negative = earlier)"
+  },
+  "clearCacheBtn": {
+    "message": "Clear subtitle cache"
+  },
+  "savedToast": {
+    "message": "Saved"
+  },
+  "cacheClearedToast": {
+    "message": "Cache cleared"
+  },
+  "trackSwitchedToast": {
+    "message": "Source track switched"
+  },
+  "openYoutubeHint": {
+    "message": "Open any YouTube video page"
+  },
+  "notYoutubeHint": {
+    "message": "Not a YouTube tab"
+  },
+  "tabStatusError": {
+    "message": "Unable to read tab status"
+  },
+  "enterApiKeyFirst": {
+    "message": "Please enter an API key first"
+  },
+  "testingConn": {
+    "message": "Testing connection..."
+  },
+  "testSuccess": {
+    "message": "API $1 ($2) verified!"
+  },
+  "testFailed": {
+    "message": "Verification failed: $1"
+  },
+  "unknownError": {
+    "message": "Unknown error"
+  },
+  "keyPlaceholderGemini": {
+    "message": "Enter AIza... API Key"
+  },
+  "keyPlaceholderOpenai": {
+    "message": "Enter sk-... API Key"
+  },
+  "keyPlaceholderAnthropic": {
+    "message": "Enter sk-ant-... API Key"
+  },
+  "keyPlaceholderGroq": {
+    "message": "Enter gsk_... API Key"
+  },
+  "keyLabelCustom": {
+    "message": "API Key (optional for local Ollama)"
+  },
+  "keyPlaceholderCustom": {
+    "message": "Optional API Key"
+  },
+  "pillReady": {
+    "message": "Ready"
+  },
+  "pillSubOn": {
+    "message": "Sub: ON"
+  },
+  "pillSubOff": {
+    "message": "Sub: OFF"
+  },
+  "pillAiOn": {
+    "message": "AI: ON"
+  },
+  "pillAiOff": {
+    "message": "AI: OFF"
+  },
+  "pillDualOn": {
+    "message": "Dual: ON"
+  },
+  "pillDualOff": {
+    "message": "Dual: OFF"
+  },
+  "pillSyncZero": {
+    "message": "Sync 0s"
+  },
+  "pillSyncVal": {
+    "message": "Sync $1s"
+  },
+  "pillList": {
+    "message": "Transcript"
+  },
+  "targetPrefixZhTw": {
+    "message": "To: 繁中"
+  },
+  "targetPrefixJa": {
+    "message": "To: JA"
+  },
+  "targetPrefixKo": {
+    "message": "To: KO"
+  },
+  "targetPrefixZhCn": {
+    "message": "To: 簡中"
+  },
+  "targetPrefixEn": {
+    "message": "To: EN"
+  },
+  "shortLangZhTw": {
+    "message": "繁中"
+  },
+  "shortLangJa": {
+    "message": "JA"
+  },
+  "shortLangKo": {
+    "message": "KO"
+  },
+  "shortLangZhCn": {
+    "message": "簡中"
+  },
+  "shortLangEn": {
+    "message": "EN"
+  },
+  "trackTypeAsr": {
+    "message": "Auto"
+  },
+  "trackTypeManual": {
+    "message": "Manual"
+  },
+  "drawerTitle": {
+    "message": "Transcript"
+  },
+  "exportSrt": {
+    "message": "Export SRT"
+  },
+  "closeBtn": {
+    "message": "Close"
+  },
+  "drawerLoading": {
+    "message": "Loading & translating subtitles..."
+  },
+  "drawerEmpty": {
+    "message": "No subtitles available"
+  },
+  "statusDetecting": {
+    "message": "Detecting caption tracks..."
+  },
+  "statusNoCaptions": {
+    "message": "No captions on this video"
+  },
+  "statusLoadingTrack": {
+    "message": "Loading $1..."
+  },
+  "statusEmptyCaptions": {
+    "message": "Caption track is empty"
+  },
+  "statusLoadFailed": {
+    "message": "Load failed: $1"
+  },
+  "statusMissingKey": {
+    "message": "Set API key to enable AI translation"
+  },
+  "statusTranslating": {
+    "message": "Translating ($1/$2)"
+  },
+  "statusTranslatingBy": {
+    "message": "$1 translating ($2/$3)"
+  },
+  "statusTranslateFailed": {
+    "message": "Translation failed: $1"
+  },
+  "labelOrig": {
+    "message": "Orig: $1"
+  },
+  "labelOrigNoKey": {
+    "message": "Orig $1 (No API Key)"
+  },
+  "labelNative": {
+    "message": "Native $1 ($2)"
+  },
+  "labelOriginalOnly": {
+    "message": "Original ($1)"
+  },
+  "backupTag": {
+    "message": "Backup $1"
+  }
+}

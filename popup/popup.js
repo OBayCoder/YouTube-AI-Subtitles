@@ -1,42 +1,62 @@
+const t = (key, ...subs) => {
+  const msg = chrome.i18n?.getMessage?.(key, subs.map(String));
+  return msg || key;
+};
+
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const msg = t(el.dataset.i18n);
+    if (msg) el.textContent = msg;
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    const msg = t(el.dataset.i18nPlaceholder);
+    if (msg) el.placeholder = msg;
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const msg = t(el.dataset.i18nTitle);
+    if (msg) el.title = msg;
+  });
+}
+
 const PROVIDER_META = {
   gemini: {
     keyLabel: 'Gemini API Key',
-    placeholder: '輸入 AIza... API Key',
+    placeholderKey: 'keyPlaceholderGemini',
     models: [
-      { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite (推薦・極速省額度)' },
-      { id: 'gemini-3.5-flash', label: 'gemini-3.5-flash (均衡)' },
+      { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite' },
+      { id: 'gemini-3.5-flash', label: 'gemini-3.5-flash' },
       { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash' },
-      { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro (高精準度)' }
+      { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro' }
     ]
   },
   openai: {
     keyLabel: 'OpenAI API Key',
-    placeholder: '輸入 sk-... API Key',
+    placeholderKey: 'keyPlaceholderOpenai',
     models: [
-      { id: 'gpt-4o-mini', label: 'gpt-4o-mini (推薦・性價比高)' },
+      { id: 'gpt-4o-mini', label: 'gpt-4o-mini' },
       { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini' },
       { id: 'gpt-4o', label: 'gpt-4o' }
     ]
   },
   anthropic: {
     keyLabel: 'Anthropic API Key',
-    placeholder: '輸入 sk-ant-... API Key',
+    placeholderKey: 'keyPlaceholderAnthropic',
     models: [
-      { id: 'claude-3-5-haiku-latest', label: 'claude-3-5-haiku-latest (推薦・快速)' },
+      { id: 'claude-3-5-haiku-latest', label: 'claude-3-5-haiku-latest' },
       { id: 'claude-3-7-sonnet-latest', label: 'claude-3-7-sonnet-latest' }
     ]
   },
   groq: {
     keyLabel: 'Groq API Key',
-    placeholder: '輸入 gsk_... API Key',
+    placeholderKey: 'keyPlaceholderGroq',
     models: [
-      { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile (推薦)' },
+      { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile' },
       { id: 'qwen/qwen3-32b', label: 'qwen/qwen3-32b' }
     ]
   },
   custom: {
-    keyLabel: 'API Key（本地 Ollama 可留空）',
-    placeholder: '選填 API Key',
+    keyLabelKey: 'keyLabelCustom',
+    placeholderKey: 'keyPlaceholderCustom',
     models: [
       { id: 'gpt-4o-mini', label: 'gpt-4o-mini' },
       { id: 'qwen2.5:14b', label: 'qwen2.5:14b (Ollama)' }
@@ -45,6 +65,8 @@ const PROVIDER_META = {
 };
 
 document.addEventListener('DOMContentLoaded', async () => {
+  applyI18n();
+
   const els = {
     enabled: document.getElementById('enabled'),
     statusDot: document.getElementById('statusDot'),
@@ -88,7 +110,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeTabId = null;
   let toastTimer = null;
 
-  function showSaved(msg = '已儲存') {
+  function showSaved(msg = t('savedToast')) {
     els.savedToast.textContent = msg;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
@@ -119,11 +141,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     els.slotProvider.value = provider;
     els.slotBaseUrlWrap.style.display = provider === 'custom' ? 'block' : 'none';
     els.slotBaseUrl.value = slot.baseUrl || '';
-    els.slotApiKeyLabel.textContent = meta.keyLabel;
-    els.slotApiKey.placeholder = meta.placeholder;
+    els.slotApiKeyLabel.textContent = meta.keyLabelKey ? t(meta.keyLabelKey) : meta.keyLabel;
+    els.slotApiKey.placeholder = t(meta.placeholderKey);
     els.slotApiKey.value = slot.apiKey || '';
     els.slotApiKey.type = 'password';
-    els.btnToggleKey.textContent = '顯示';
+    els.btnToggleKey.textContent = t('showBtn');
     els.apiTestResult.textContent = '';
     els.apiTestResult.className = 'hint';
 
@@ -136,7 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     const customOpt = document.createElement('option');
     customOpt.value = '__custom__';
-    customOpt.textContent = '自訂模型名稱...';
+    customOpt.textContent = t('customModelOption');
     els.slotModel.appendChild(customOpt);
 
     const presetIds = meta.models.map((m) => m.id);
@@ -173,7 +195,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     await savePartial({ apiSlots });
   }
 
-  // Load initial settings
   const resp = await chrome.runtime.sendMessage({ type: 'GET_SETTINGS' });
   const s = resp?.settings || {};
 
@@ -206,7 +227,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       ];
   renderActiveSlot();
 
-  // Check active YouTube tab status & tracks
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (tab?.id && tab.url?.startsWith('https://www.youtube.com/')) {
@@ -214,29 +234,28 @@ document.addEventListener('DOMContentLoaded', async () => {
       const vidStatus = await chrome.tabs.sendMessage(tab.id, { type: 'GET_VIDEO_STATUS' }).catch(() => null);
       if (vidStatus?.ok && vidStatus.videoId) {
         els.statusDot.classList.add('active');
-        els.statusText.textContent = vidStatus.statusText || vidStatus.sourceLabel || `影片: ${vidStatus.videoId}`;
+        els.statusText.textContent = vidStatus.statusText || vidStatus.sourceLabel || vidStatus.videoId;
         if (Array.isArray(vidStatus.tracks) && vidStatus.tracks.length > 0) {
           els.popupTrackWrap.style.display = 'block';
           els.popupTrackSelect.innerHTML = '';
-          vidStatus.tracks.forEach((t) => {
+          vidStatus.tracks.forEach((tr) => {
             const opt = document.createElement('option');
-            opt.value = String(t.index);
-            opt.textContent = t.label;
-            if (t.index === vidStatus.selectedTrackIndex) opt.selected = true;
+            opt.value = String(tr.index);
+            opt.textContent = tr.label;
+            if (tr.index === vidStatus.selectedTrackIndex) opt.selected = true;
             els.popupTrackSelect.appendChild(opt);
           });
         }
       } else {
-        els.statusText.textContent = '請開啟任一 YouTube 影片頁面';
+        els.statusText.textContent = t('openYoutubeHint');
       }
     } else {
-      els.statusText.textContent = '目前非 YouTube 分頁';
+      els.statusText.textContent = t('notYoutubeHint');
     }
   } catch {
-    els.statusText.textContent = '無法讀取分頁狀態';
+    els.statusText.textContent = t('tabStatusError');
   }
 
-  // Event listeners
   els.enabled.addEventListener('change', () => savePartial({ enabled: els.enabled.checked }));
   els.targetLang.addEventListener('change', () => savePartial({ targetLang: els.targetLang.value }));
   els.translateEnabled.addEventListener('change', () => savePartial({ translateEnabled: els.translateEnabled.checked }));
@@ -249,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       type: 'SELECT_TRACK',
       trackIndex: Number(els.popupTrackSelect.value)
     }).catch(() => {});
-    showSaved('已切換來源字幕');
+    showSaved(t('trackSwitchedToast'));
   });
 
   els.slotTabs.forEach((btn) => {
@@ -293,7 +312,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   els.btnToggleKey.addEventListener('click', () => {
     const isHidden = els.slotApiKey.type === 'password';
     els.slotApiKey.type = isHidden ? 'text' : 'password';
-    els.btnToggleKey.textContent = isHidden ? '隱藏' : '顯示';
+    els.btnToggleKey.textContent = isHidden ? t('hideBtn') : t('showBtn');
   });
 
   els.btnTestKey.addEventListener('click', async () => {
@@ -301,12 +320,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const slot = apiSlots[activeSlotIdx];
     if (slot.provider !== 'custom' && !slot.apiKey) {
       els.apiTestResult.className = 'hint err';
-      els.apiTestResult.textContent = '請先輸入 API Key';
+      els.apiTestResult.textContent = t('enterApiKeyFirst');
       return;
     }
     els.btnTestKey.disabled = true;
     els.apiTestResult.className = 'hint';
-    els.apiTestResult.textContent = '測試連線中...';
+    els.apiTestResult.textContent = t('testingConn');
     const res = await chrome.runtime.sendMessage({
       type: 'TEST_API_SLOT',
       slot
@@ -314,10 +333,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     els.btnTestKey.disabled = false;
     if (res?.ok) {
       els.apiTestResult.className = 'hint ok';
-      els.apiTestResult.textContent = `API ${activeSlotIdx + 1} (${slot.provider}) 驗證成功！`;
+      els.apiTestResult.textContent = t('testSuccess', activeSlotIdx + 1, slot.provider);
     } else {
       els.apiTestResult.className = 'hint err';
-      els.apiTestResult.textContent = `驗證失敗: ${res?.error || '未知錯誤'}`;
+      els.apiTestResult.textContent = t('testFailed', res?.error || t('unknownError'));
     }
   });
 
@@ -347,6 +366,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   els.btnClearCache.addEventListener('click', async () => {
     await chrome.runtime.sendMessage({ type: 'CLEAR_CACHE' });
-    showSaved('快取已清除');
+    showSaved(t('cacheClearedToast'));
   });
 });

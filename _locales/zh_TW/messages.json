@@ -1,0 +1,284 @@
+{
+  "extDesc": {
+    "message": "多語言 YouTube 雙語字幕疊加層，支援 1～3 組 AI API 自動備援（Gemini、OpenAI、Claude、Groq、自訂端點）。"
+  },
+  "popupTitle": {
+    "message": "YouTube AI 多語字幕"
+  },
+  "popupSubtitle": {
+    "message": "支援繁中 / 日 / 韓 / 簡中 / 英，1-3 組 AI 自動備援"
+  },
+  "toggleExtensionTitle": {
+    "message": "啟用/停用字幕"
+  },
+  "checkingTab": {
+    "message": "檢查目前分頁..."
+  },
+  "sourceTrackLabel": {
+    "message": "目前影片來源字幕軌道"
+  },
+  "targetLangLabel": {
+    "message": "目標顯示語言（預設繁體中文）"
+  },
+  "langZhTw": {
+    "message": "繁體中文（台灣）"
+  },
+  "langJa": {
+    "message": "日本語（日文）"
+  },
+  "langKo": {
+    "message": "한국어（韓文）"
+  },
+  "langZhCn": {
+    "message": "简体中文（中国）"
+  },
+  "langEn": {
+    "message": "English（英文）"
+  },
+  "aiSettingsHeading": {
+    "message": "AI 翻譯引擎設定（自動備援 1 → 2 → 3）"
+  },
+  "slot1Label": {
+    "message": "主力 1 (必填)"
+  },
+  "slot2Label": {
+    "message": "備援 2 (選填)"
+  },
+  "slot3Label": {
+    "message": "備援 3 (選填)"
+  },
+  "providerLabel": {
+    "message": "AI 廠商"
+  },
+  "providerCustom": {
+    "message": "自訂 OpenAI 相容端點 (Ollama / OpenRouter)"
+  },
+  "baseUrlLabel": {
+    "message": "API Base URL"
+  },
+  "baseUrlPlaceholder": {
+    "message": "例如: https://openrouter.ai/api/v1"
+  },
+  "showBtn": {
+    "message": "顯示"
+  },
+  "hideBtn": {
+    "message": "隱藏"
+  },
+  "testBtn": {
+    "message": "測試"
+  },
+  "modelLabel": {
+    "message": "模型"
+  },
+  "customModelPlaceholder": {
+    "message": "輸入自訂模型名稱"
+  },
+  "customModelOption": {
+    "message": "自訂模型名稱..."
+  },
+  "subtitleOptionsHeading": {
+    "message": "字幕選項"
+  },
+  "optTranslateEnabled": {
+    "message": "來源字幕與目標語言不同時，開啟 AI 翻譯"
+  },
+  "optDualSubtitles": {
+    "message": "顯示雙語字幕（翻譯 + 原文）"
+  },
+  "optHideNativeCC": {
+    "message": "隱藏 YouTube 內建字幕框"
+  },
+  "appearanceHeading": {
+    "message": "外觀與同步微調"
+  },
+  "fontSizeLabel": {
+    "message": "字體大小"
+  },
+  "bgOpacityLabel": {
+    "message": "背景透明度"
+  },
+  "bottomOffsetLabel": {
+    "message": "底部距離"
+  },
+  "syncOffsetLabel": {
+    "message": "字幕時間微調（負值＝提前）"
+  },
+  "clearCacheBtn": {
+    "message": "清除字幕快取"
+  },
+  "savedToast": {
+    "message": "已儲存"
+  },
+  "cacheClearedToast": {
+    "message": "快取已清除"
+  },
+  "trackSwitchedToast": {
+    "message": "已切換來源字幕"
+  },
+  "openYoutubeHint": {
+    "message": "請開啟任一 YouTube 影片頁面"
+  },
+  "notYoutubeHint": {
+    "message": "目前非 YouTube 分頁"
+  },
+  "tabStatusError": {
+    "message": "無法讀取分頁狀態"
+  },
+  "enterApiKeyFirst": {
+    "message": "請先輸入 API Key"
+  },
+  "testingConn": {
+    "message": "測試連線中..."
+  },
+  "testSuccess": {
+    "message": "API $1 ($2) 驗證成功！"
+  },
+  "testFailed": {
+    "message": "驗證失敗: $1"
+  },
+  "unknownError": {
+    "message": "未知錯誤"
+  },
+  "keyPlaceholderGemini": {
+    "message": "輸入 AIza... API Key"
+  },
+  "keyPlaceholderOpenai": {
+    "message": "輸入 sk-... API Key"
+  },
+  "keyPlaceholderAnthropic": {
+    "message": "輸入 sk-ant-... API Key"
+  },
+  "keyPlaceholderGroq": {
+    "message": "輸入 gsk_... API Key"
+  },
+  "keyLabelCustom": {
+    "message": "API Key（本地 Ollama 可留空）"
+  },
+  "keyPlaceholderCustom": {
+    "message": "選填 API Key"
+  },
+  "pillReady": {
+    "message": "就緒"
+  },
+  "pillSubOn": {
+    "message": "字幕: 開"
+  },
+  "pillSubOff": {
+    "message": "字幕: 關"
+  },
+  "pillAiOn": {
+    "message": "AI翻譯: 開"
+  },
+  "pillAiOff": {
+    "message": "AI翻譯: 關"
+  },
+  "pillDualOn": {
+    "message": "雙語: 開"
+  },
+  "pillDualOff": {
+    "message": "雙語: 關"
+  },
+  "pillSyncZero": {
+    "message": "同步 0s"
+  },
+  "pillSyncVal": {
+    "message": "同步 $1s"
+  },
+  "pillList": {
+    "message": "字幕列表"
+  },
+  "targetPrefixZhTw": {
+    "message": "目標: 繁中"
+  },
+  "targetPrefixJa": {
+    "message": "目標: 日文"
+  },
+  "targetPrefixKo": {
+    "message": "目標: 韓文"
+  },
+  "targetPrefixZhCn": {
+    "message": "目標: 簡中"
+  },
+  "targetPrefixEn": {
+    "message": "目標: 英文"
+  },
+  "shortLangZhTw": {
+    "message": "繁中"
+  },
+  "shortLangJa": {
+    "message": "日文"
+  },
+  "shortLangKo": {
+    "message": "韓文"
+  },
+  "shortLangZhCn": {
+    "message": "簡中"
+  },
+  "shortLangEn": {
+    "message": "EN"
+  },
+  "trackTypeAsr": {
+    "message": "YT自動"
+  },
+  "trackTypeManual": {
+    "message": "人工"
+  },
+  "drawerTitle": {
+    "message": "字幕時間軸"
+  },
+  "exportSrt": {
+    "message": "匯出 SRT"
+  },
+  "closeBtn": {
+    "message": "關閉"
+  },
+  "drawerLoading": {
+    "message": "正在載入與翻譯字幕..."
+  },
+  "drawerEmpty": {
+    "message": "此影片無字幕資料"
+  },
+  "statusDetecting": {
+    "message": "讀取影片字幕軌道..."
+  },
+  "statusNoCaptions": {
+    "message": "此影片無內建字幕"
+  },
+  "statusLoadingTrack": {
+    "message": "載入 $1..."
+  },
+  "statusEmptyCaptions": {
+    "message": "字幕內容為空"
+  },
+  "statusLoadFailed": {
+    "message": "載入失敗: $1"
+  },
+  "statusMissingKey": {
+    "message": "請設定 API Key 以開啟 AI 翻譯"
+  },
+  "statusTranslating": {
+    "message": "AI 翻譯中 ($1/$2)"
+  },
+  "statusTranslatingBy": {
+    "message": "$1 翻譯中 ($2/$3)"
+  },
+  "statusTranslateFailed": {
+    "message": "翻譯失敗: $1"
+  },
+  "labelOrig": {
+    "message": "原: $1"
+  },
+  "labelOrigNoKey": {
+    "message": "原文 $1 (未設 API Key)"
+  },
+  "labelNative": {
+    "message": "原生 $1 ($2)"
+  },
+  "labelOriginalOnly": {
+    "message": "原文字幕 ($1)"
+  },
+  "backupTag": {
+    "message": "備援$1"
+  }
+}

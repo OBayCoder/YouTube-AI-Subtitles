@@ -97,4 +97,4 @@ Chinese (Traditional) / English
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 1.0.0 | 2026-12-21 | Initial Chrome/Edge release with Gemini Traditional Chinese subtitle translation | Published |
-| 2.0.0 | 2026-12-25 | Added 5 target languages, track switcher, 1–3 AI provider circular failover, and adaptive RPM pacing | Pending Review |
+| 2.0.0 | 2026-12-25 | Added 5 target languages, track switcher, 1–3 AI provider circular failover, and adaptive RPM pacing | Published |
